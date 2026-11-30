@@ -1,0 +1,28 @@
+# Example workflow for a project that uses the action (copy into .github/workflows/).
+# Kept out of this repo's own .github/ so the action repo stays Marketplace-ready.
+name: Deploy
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        id: build
+        run: |
+          start=$(date +%s)
+          npm ci && npm run build
+          echo "seconds=$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"
+      - name: Count the deploy
+        uses: clira-dev/ezstat-track@v1
+        with:
+          api-key: ${{ secrets.EZSTAT_API_KEY }}
+          stat: deploys.production
+      - name: Record build time
+        uses: clira-dev/ezstat-track@v1
+        with:
+          api-key: ${{ secrets.EZSTAT_API_KEY }}
+          stat: ci.build_seconds
+          value: ${{ steps.build.outputs.seconds }}
