@@ -1,0 +1,56 @@
+name: 'EzStat Track Metric'
+description: 'Record a counter or value in EzStat from CI: deploys, build time, test counts, bundle size. Charts appear automatically.'
+author: 'EzStat'
+branding:
+  icon: 'bar-chart-2'
+  color: 'purple'
+inputs:
+  api-key:
+    description: 'EzStat API key. Store it as a repository secret, e.g. secrets.EZSTAT_API_KEY.'
+    required: true
+  stat:
+    description: 'Stat name: letters, numbers, underscores, hyphens and dots, up to 128 characters. Created on first use.'
+    required: true
+  count:
+    description: 'Counter increment (positive integer). Use for events such as deploys. Set count or value, not both. Defaults to 1 when neither is set.'
+    required: false
+    default: ''
+  value:
+    description: 'Measurement to record (number), e.g. build seconds or bundle KB. Set count or value, not both.'
+    required: false
+    default: ''
+  timestamp:
+    description: 'Optional Unix timestamp in seconds. Omit for now.'
+    required: false
+    default: ''
+  ikey:
+    description: 'Optional idempotency key. With an explicit timestamp, a re-run with the same timestamp and ikey is recorded once.'
+    required: false
+    default: ''
+  fail-on-error:
+    description: 'Fail the step if EzStat rejects the point or cannot be reached. Default false, so metrics never break a build.'
+    required: false
+    default: 'false'
+  base-url:
+    description: 'API base URL.'
+    required: false
+    default: 'https://api.ezstat.dev'
+outputs:
+  status:
+    description: 'HTTP status code from EzStat, or 000 when unreachable.'
+    value: ${{ steps.track.outputs.status }}
+runs:
+  using: 'composite'
+  steps:
+    - id: track
+      shell: bash
+      env:
+        EZSTAT_API_KEY: ${{ inputs.api-key }}
+        EZSTAT_STAT: ${{ inputs.stat }}
+        EZSTAT_COUNT: ${{ inputs.count }}
+        EZSTAT_VALUE: ${{ inputs.value }}
+        EZSTAT_TS: ${{ inputs.timestamp }}
+        EZSTAT_IKEY: ${{ inputs.ikey }}
+        EZSTAT_FAIL: ${{ inputs.fail-on-error }}
+        EZSTAT_BASE: ${{ inputs.base-url }}
+      run: bash "${{ github.action_path }}/track.sh"
